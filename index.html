@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UrbanLogix AI — Demo Rute &amp; ETA</title>
+  <meta name="description" content="Demo interaktif optimasi rute pickup dan prediksi ETA UrbanLogix.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23d4825a'/%3E%3Cpath d='M18 22h8v14c0 5 3 8 6 8s6-3 6-8V22h8v15c0 9-6 14-14 14s-14-5-14-14V22Z' fill='%231d1f23'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-view="auth" class="focus-mode" data-role="">
+  <div class="stage">
+    <aside class="brief" id="brief" aria-label="Catatan presentasi">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">U</div>
+        <div class="brand-copy">
+          <strong>UrbanLogix</strong>
+          <span>AI demo · rute &amp; ETA</span>
+        </div>
+      </div>
+
+      <p class="eyebrow">DEMO INTERAKTIF</p>
+      <h1>Rute lebih cepat.<br><em>ETA lebih tepat.</em></h1>
+      <p class="lede" id="brief-lede">
+        Alur pengepul: gabungkan 5 order berdekatan, lalu lihat prediksi ETA di setiap stop.
+      </p>
+
+      <ol class="step-list" id="step-list">
+        <li>
+          <button class="step is-active" type="button" data-go="home">
+            <span class="step-num">1</span>
+            <span class="step-copy"><strong>Order masuk</strong><small>5 order berdekatan</small></span>
+          </button>
+        </li>
+        <li>
+          <button class="step" type="button" data-go="detail">
+            <span class="step-num">2</span>
+            <span class="step-copy"><strong>Gabung rute</strong><small>Hemat jarak &amp; waktu</small></span>
+          </button>
+        </li>
+        <li>
+          <button class="step" type="button" data-go="route">
+            <span class="step-num">3</span>
+            <span class="step-copy"><strong>Rute optimal</strong><small>Urutan stop + ETA</small></span>
+          </button>
+        </li>
+        <li>
+          <button class="step" type="button" data-go="track">
+            <span class="step-num">4</span>
+            <span class="step-copy"><strong>ETA pelanggan</strong><small>Prediksi tiba real-time</small></span>
+          </button>
+        </li>
+      </ol>
+
+      <div class="metrics" id="metrics" aria-live="polite">
+        <div><strong>3</strong><span>order</span></div>
+        <div><strong>5.4</strong><span>km radius</span></div>
+        <div><strong>240k</strong><span>estimasi</span></div>
+      </div>
+
+      <p class="brief-note" id="brief-note">
+        AI mencari order yang berdekatan, lalu menyusun urutan stop agar jarak tempuh lebih pendek.
+      </p>
+
+      <div class="brief-foot">
+        <span>Klik tombol di layar</span>
+        <span><kbd>←</kbd><kbd>→</kbd> pindah layar</span>
+        <span><kbd>H</kbd> panel demo · <kbd>F</kbd> layar penuh</span>
+      </div>
+    </aside>
+
+    <main class="phone-slot">
+      <div class="phone-box">
+        <div class="phone" id="phone">
+          <div class="app" id="app">
+            <div class="statusbar" aria-hidden="true">
+              <span class="status-time">9:41</span>
+              <span class="status-icons">
+                <svg width="17" height="11" viewBox="0 0 17 11" fill="none" aria-hidden="true">
+                  <rect x="0" y="7" width="3" height="4" rx="1" fill="currentColor"/>
+                  <rect x="4.6" y="5" width="3" height="6" rx="1" fill="currentColor"/>
+                  <rect x="9.2" y="2.6" width="3" height="8.4" rx="1" fill="currentColor"/>
+                  <rect x="13.8" y="0" width="3" height="11" rx="1" fill="currentColor"/>
+                </svg>
+                <svg width="16" height="12" viewBox="0 0 16 12" fill="none" aria-hidden="true">
+                  <path d="M1 4.2C3 2.2 5.4 1.2 8 1.2s5 1 7 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  <path d="M3.6 6.8C4.9 5.5 6.4 4.8 8 4.8s3.1.7 4.4 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  <circle cx="8" cy="9.8" r="1.5" fill="currentColor"/>
+                </svg>
+                <svg width="24" height="12" viewBox="0 0 24 12" fill="none" aria-hidden="true">
+                  <rect x="0.5" y="0.8" width="20" height="10.4" rx="3" stroke="currentColor" stroke-opacity=".45"/>
+                  <rect x="2" y="2.3" width="17" height="7.4" rx="1.8" fill="currentColor"/>
+                  <path d="M22.5 4.1v3.8" stroke="currentColor" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+              </span>
+            </div>
+
+            <!-- 0. LOGIN & PILIH MODE -->
+            <section class="view view-auth is-active" data-view="auth" aria-label="Masuk dan pilih mode">
+              <div class="view-scroll auth-scroll">
+                <div class="auth-brand">
+                  <div class="brand-mark" aria-hidden="true">U</div>
+                  <div class="brand-copy">
+                    <strong>UrbanLogix</strong>
+                    <span>Platform Penjemputan Sampah Elektronik</span>
+                  </div>
+                </div>
+
+                <div class="role-picker" id="role-picker">
+                  <p class="eyebrow">SELAMAT DATANG DI URBANLOGIX</p>
+                  <h1>Pilih Mode</h1>
+                  <p class="auth-sub" id="role-greeting">Pilih salah satu dari 3 mode, lalu masuk dengan akun mode tersebut.</p>
+                  <div class="role-list">
+                    <button class="role-card" type="button" data-role="household">
+                      <span class="role-ico" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+                          <path d="m3 11 9-7 9 7"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/>
+                        </svg>
+                      </span>
+                      <span class="role-copy">
+                        <strong>Rumah Tangga</strong>
+                        <small>Pesan penjemputan sampah elektronik dari rumah</small>
+                      </span>
+                      <span class="role-arrow" aria-hidden="true">›</span>
+                    </button>
+                    <button class="role-card" type="button" data-role="collector">
+                      <span class="role-ico" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+                          <path d="M3 6.5h11v9H3z"/><path d="M14 9.5h3.6l3.4 3.2v2.8h-7z"/><circle cx="7" cy="17.4" r="1.9"/><circle cx="18" cy="17.4" r="1.9"/>
+                        </svg>
+                      </span>
+                      <span class="role-copy">
+                        <strong>Pengepul</strong>
+                        <small>Terima order, atur rute pickup AI &amp; ETA</small>
+                      </span>
+                      <span class="role-arrow" aria-hidden="true">›</span>
+                    </button>
+                    <button class="role-card" type="button" data-role="company">
+                      <span class="role-ico" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+                          <path d="M4 20V9l5 3V9l5 3V4h6v16z"/><path d="M4 20h16"/><path d="M15 8h1M18 8h1M15 12h1M18 12h1"/>
+                        </svg>
+                      </span>
+                      <span class="role-copy">
+                        <strong>PT Pengelola Sampah Elektronik</strong>
+                        <small>Pantau setoran &amp; batch dari pengepul</small>
+                      </span>
+                      <span class="role-arrow" aria-hidden="true">›</span>
+                    </button>
+                  </div>
+                  <p class="field-hint">Tiap mode punya akun &amp; fitur sendiri. Mode dipilih dulu, baru login.</p>
+                </div>
+
+                <form class="auth-card" id="login-form" novalidate hidden>
+                  <button class="link auth-back" id="login-back" type="button">← Ganti mode</button>
+                  <p class="eyebrow" id="login-eyebrow">MASUK · RUMAH TANGGA</p>
+                  <h1 id="login-title">Masuk sebagai Rumah Tangga</h1>
+                  <p class="auth-sub" id="login-sub">Gunakan akun Rumah Tangga untuk memesan penjemputan sampah elektronik.</p>
+                  <label class="field">
+                    <span id="login-id-label">Email / No. HP</span>
+                    <input id="login-id" type="text" autocomplete="username" placeholder="contoh: ibu.sari@email.com" value="ibu.sari@email.com">
+                  </label>
+                  <label class="field">
+                    <span>Kata sandi</span>
+                    <input id="login-pass" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" value="123456">
+                  </label>
+                  <p class="field-error" id="login-error" role="alert" hidden></p>
+                  <button class="btn-primary full" id="login-submit" type="submit">Masuk</button>
+                  <p class="field-hint">Demo: kredensial apa pun diterima (min. 3 karakter).</p>
+                </form>
+              </div>
+            </section>
+
+            <!-- 1. BERANDA PENGEPUL -->
+            <section class="view" data-view="home" aria-label="Beranda pengepul" inert>
+              <div class="view-scroll home-scroll">
+                <header class="home-head">
+                  <div>
+                    <p class="hello">Halo,</p>
+                    <h1 class="name"><span id="home-name">Pak Joko</span> <span class="wave" aria-hidden="true">👋</span></h1>
+                  </div>
+                  <div class="online">
+                    <span class="online-label" id="online-label">Online</span>
+                    <button class="switch is-on" id="online-toggle" type="button" aria-label="Ubah status online" aria-pressed="true">
+                      <span></span>
+                    </button>
+                  </div>
+                </header>
+
+                <div class="stats">
+                  <div class="stat">
+                    <span class="stat-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                        <path d="M21 8.4 12 3 3 8.4v7.2L12 21l9-5.4V8.4Z"/>
+                        <path d="M3 8.4 12 14l9-5.6M12 14v7"/>
+                      </svg>
+                    </span>
+                    <strong>5</strong>
+                    <span class="stat-label">Order Baru</span>
+                  </div>
+                  <div class="stat">
+                    <span class="stat-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                        <path d="M3 6.5h11v9H3z"/>
+                        <path d="M14 9.5h3.6l3.4 3.2v2.8h-7z"/>
+                        <circle cx="7" cy="17.4" r="1.9"/>
+                        <circle cx="18" cy="17.4" r="1.9"/>
+                      </svg>
+                    </span>
+                    <strong>120 <small>kg</small></strong>
+                    <span class="stat-label">Terangkut</span>
+                  </div>
+                  <div class="stat">
+                    <span class="stat-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                        <path d="m12 3 2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.3 9.4l6-.9L12 3Z"/>
+                      </svg>
+                    </span>
+                    <strong>240k <small>Rp</small></strong>
+                    <span class="stat-label">Estimasi</span>
+                  </div>
+                </div>
+
+                <div class="home-map-card" id="home-map-card" role="button" tabindex="0" aria-label="Buka peta rute AI">
+                  <div class="home-map" id="home-map" aria-hidden="true"></div>
+                  <div class="home-map-bar">
+                    <span>
+                      <strong>Peta AI</strong>
+                      <small id="home-map-caption">5 order · rute terdekat</small>
+                    </span>
+                    <span class="home-map-cta">Buka Rute →</span>
+                  </div>
+                </div>
+
+                <button class="ai-insight" id="open-ai-route" type="button" aria-label="Buka peta rute AI">
+                  <span class="ai-spark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.1 6.4L20.5 10l-5.2 4.1 1.6 6.3L12 16.8 7.1 20.4l1.6-6.3L3.5 10l6.4-1.6L12 2Z"/></svg>
+                  </span>
+                  <p>
+                    <strong>5 order berdekatan</strong>
+                    <span id="home-save">Potensi hemat ±15 km jika digabung</span>
+                  </p>
+                  <span class="ai-tag">AI</span>
+                </button>
+
+                <div class="section-head">
+                  <h2>Order Masuk</h2>
+                  <button class="link" id="see-all" type="button">Lihat Semua</button>
+                </div>
+
+                <div class="order-list">
+                  <button class="order" type="button" data-order="melati" aria-label="Lihat detail order Jl. Melati No. 10, Pondok Aren">
+                    <span class="order-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 21s6.5-5.4 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.6 12 21 12 21Z"/>
+                        <circle cx="12" cy="10" r="2.3"/>
+                      </svg>
+                    </span>
+                    <span class="order-copy">
+                      <strong>Jl. Melati No. 10, Pondok Aren</strong>
+                      <small>HP &amp; Kabel · <span data-dist="1">3.6 km</span></small>
+                    </span>
+                    <span class="lihat">Lihat</span>
+                  </button>
+
+                  <button class="order" type="button" data-order="mawar" aria-label="Lihat detail order Jl. Mawar Raya No. 25, Ciputat">
+                    <span class="order-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 21s6.5-5.4 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.6 12 21 12 21Z"/>
+                        <circle cx="12" cy="10" r="2.3"/>
+                      </svg>
+                    </span>
+                    <span class="order-copy">
+                      <strong>Jl. Mawar Raya No. 25, Ciputat</strong>
+                      <small>Elektronik Besar · <span data-dist="3">5.3 km</span></small>
+                    </span>
+                    <span class="lihat">Lihat</span>
+                  </button>
+
+                  <button class="order" type="button" data-order="anggrek" aria-label="Lihat detail order Jl. Anggrek 76, Bintaro">
+                    <span class="order-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 21s6.5-5.4 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.6 12 21 12 21Z"/>
+                        <circle cx="12" cy="10" r="2.3"/>
+                      </svg>
+                    </span>
+                    <span class="order-copy">
+                      <strong>Jl. Anggrek 76, Bintaro</strong>
+                      <small>Baterai · <span data-dist="2">5.4 km</span></small>
+                    </span>
+                    <span class="lihat">Lihat</span>
+                  </button>
+
+                  <button class="order" type="button" data-order="cendana" aria-label="Lihat detail order Jl. Cendana No. 14, Pondok Aren">
+                    <span class="order-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 21s6.5-5.4 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.6 12 21 12 21Z"/>
+                        <circle cx="12" cy="10" r="2.3"/>
+                      </svg>
+                    </span>
+                    <span class="order-copy">
+                      <strong>Jl. Cendana No. 14, Pondok Aren</strong>
+                      <small>Printer · <span data-dist="4">3.6 km</span></small>
+                    </span>
+                    <span class="lihat">Lihat</span>
+                  </button>
+
+                  <button class="order" type="button" data-order="cempaka" aria-label="Lihat detail order Jl. Cempaka No. 8, Pondok Pucung">
+                    <span class="order-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 21s6.5-5.4 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.6 12 21 12 21Z"/>
+                        <circle cx="12" cy="10" r="2.3"/>
+                      </svg>
+                    </span>
+                    <span class="order-copy">
+                      <strong>Jl. Cempaka No. 8, Pondok Pucung</strong>
+                      <small>Kabel &amp; Adaptor · <span data-dist="5">5.2 km</span></small>
+                    </span>
+                    <span class="lihat">Lihat</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 2. DETAIL ORDER -->
+            <section class="view" data-view="detail" aria-label="Detail order" inert>
+              <div class="view-scroll detail-scroll">
+                <header class="page-head">
+                  <button class="icon-btn back" type="button" data-go="home" aria-label="Kembali">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m15 5-7 7 7 7"/>
+                    </svg>
+                  </button>
+                  <h1>Detail Order</h1>
+                  <span class="head-spacer"></span>
+                </header>
+
+                <div class="address-card">
+                  <p class="label">ALAMAT JEMPUT</p>
+                  <strong id="detail-address-line">Jl. Melati No. 10, Pondok Aren</strong>
+                  <p id="detail-address-sub">Kec. Pondok Aren, Kota Tangerang Selatan, Banten 15224</p>
+                  <span class="accent-text" id="detail-meta">3.6 km · estimasi 10 menit</span>
+                </div>
+
+                <p class="label">JENIS BARANG</p>
+                <div class="chips" id="detail-chips">
+                  <span class="chip is-on" data-chip="HP/Laptop">HP/Laptop</span>
+                  <span class="chip is-soft" data-chip="Kabel">Kabel</span>
+                  <span class="chip" data-chip="Baterai">Baterai</span>
+                  <span class="chip" data-chip="Printer">Printer</span>
+                  <span class="chip" data-chip="Elektronik Besar">Elektronik Besar</span>
+                  <span class="chip" data-chip="Adaptor/Charger">Adaptor/Charger</span>
+                  <span class="chip" data-chip="Lainnya">Lainnya</span>
+                </div>
+
+                <p class="label">FOTO BARANG</p>
+                <div class="photo-row" id="detail-photos">
+                  <img src="assets/foto-laptop.jpg" alt="Foto laptop bekas" width="760" height="680">
+                  <img src="assets/foto-hp.jpg" alt="Foto handphone bekas" width="578" height="760">
+                  <img src="assets/foto-kabel.jpg" alt="Foto kabel bekas" width="760" height="760">
+                </div>
+                <p class="weight-note" id="detail-weight">Estimasi berat 3–5 kg</p>
+
+                <div class="merge-card">
+                  <div class="merge-row">
+                    <span class="merge-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                        <path d="M9.5 14.5 14.5 9.5"/>
+                        <path d="M7.2 16.8 5.8 18.2a3.6 3.6 0 0 1-5.1-5.1l3-3a3.6 3.6 0 0 1 5.1 0"/>
+                        <path d="m16.8 7.2 1.4-1.4a3.6 3.6 0 0 1 5.1 5.1l-3 3a3.6 3.6 0 0 1-5.1 0"/>
+                      </svg>
+                    </span>
+                    <div class="merge-copy">
+                      <span class="ai-pill">AI</span>
+                      <strong>5 order berdekatan — gabung rute?</strong>
+                      <p>Optimalkan waktu &amp; jarak tempuhmu.</p>
+                    </div>
+                    <button class="btn-gabung" id="merge-btn" type="button">Gabung</button>
+                  </div>
+                  <div class="save-line">
+                    <span class="ai-spark tiny" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.1 6.4L20.5 10l-5.2 4.1 1.6 6.3L12 16.8 7.1 20.4l1.6-6.3L3.5 10l6.4-1.6L12 2Z"/></svg>
+                    </span>
+                    <span id="save-text">Perkiraan hemat 15 km · 49 menit</span>
+                  </div>
+                </div>
+
+                <div class="detail-actions">
+                  <button class="btn-ghost danger" id="reject-btn" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/>
+                    </svg>
+                    Tolak
+                  </button>
+                  <button class="btn-primary" id="accept-btn" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.3 2.3 4.7-4.8"/>
+                    </svg>
+                    Terima Order
+                  </button>
+                </div>
+                <p class="detail-hint">Gabung = rute gabungan 5 order (mulai dari Jl. Melati) · Terima Order = rute individu untuk order ini.</p>
+              </div>
+            </section>
+
+            <!-- 3. RUTE PICKUP -->
+            <section class="view view-route" data-view="route" aria-label="Rute pickup" inert>
+              <div class="map-wrap">
+                <div class="map-canvas" id="route-map" role="application" aria-label="Peta rute pickup interaktif"></div>
+                <div class="map-shade" aria-hidden="true"></div>
+
+                <header class="route-head">
+                  <button class="icon-btn back glass" type="button" data-go="detail" aria-label="Kembali">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m15 5-7 7 7 7"/>
+                    </svg>
+                  </button>
+                  <h1>Rute Pickup</h1>
+                  <button class="icon-btn glass nav-btn" id="track-btn" type="button" aria-label="Buka lacak pickup">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m3.8 11.2 16.7-7.4-7.4 16.7-2.6-6.7-6.7-2.6Z"/>
+                    </svg>
+                  </button>
+                </header>
+
+                <div class="map-badge" id="route-badge">
+                  <span class="ai-spark tiny" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.1 6.4L20.5 10l-5.2 4.1 1.6 6.3L12 16.8 7.1 20.4l1.6-6.3L3.5 10l6.4-1.6L12 2Z"/></svg>
+                  </span>
+                  <span id="route-badge-text">Rute tercepat · 29.5 km · 70 mnt</span>
+                </div>
+              </div>
+
+              <div class="route-sheet">
+                <div class="sheet-handle" aria-hidden="true"></div>
+                <div class="route-modes" role="group" aria-label="Mode rute">
+                  <button class="mode-btn is-active" type="button" data-mode="merged" aria-pressed="true">Gabungan</button>
+                  <button class="mode-btn" type="button" data-mode="individual" aria-pressed="false">Individu</button>
+                </div>
+                <div class="stop-row">
+                  <span class="stop-num" id="stop-num">1</span>
+                  <span id="stop-label">Stop 1 dari 5</span>
+                  <span class="ai-pill small">AI ETA</span>
+                </div>
+
+                <div class="stop-address">
+                  <span class="pin-lg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path d="M12 21s6.5-5.4 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.6 12 21 12 21Z"/>
+                      <circle cx="12" cy="10" r="2.3"/>
+                    </svg>
+                  </span>
+                  <p id="stop-address">Jl. Melati No. 10, Pondok Aren, Kec. Pondok Aren, Kota Tangerang Selatan, Banten 15224</p>
+                </div>
+
+                <div class="eta-row">
+                  <span class="clock" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                      <circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+                    </svg>
+                  </span>
+                  <div class="eta-copy">
+                    <small>Estimasi tiba</small>
+                    <strong id="stop-eta">10 menit</strong>
+                  </div>
+                  <span class="eta-source">prediksi AI</span>
+                </div>
+
+                <button class="btn-primary full" id="stop-next" type="button">Sudah Sampai</button>
+                <p class="route-foot" id="route-foot">Rute optimal · 29.5 km · 70 mnt termasuk kembali ke depot</p>
+              </div>
+            </section>
+
+            <!-- 4. LACAK PICKUP -->
+            <section class="view" data-view="track" aria-label="Lacak pickup" inert>
+              <div class="view-scroll track-scroll">
+                <header class="page-head">
+                  <button class="icon-btn back" type="button" data-go="route" aria-label="Kembali">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m15 5-7 7 7 7"/>
+                    </svg>
+                  </button>
+                  <h1>Lacak Pickup</h1>
+                  <span class="head-spacer"></span>
+                </header>
+
+                <div class="stepper-card" id="stepper">
+                  <div class="track-step" data-step="1">
+                    <span class="dot">1</span>
+                    <span class="track-title">Menunggu Konfirmasi</span>
+                  </div>
+                  <div class="track-step is-active" data-step="2">
+                    <span class="dot">2</span>
+                    <span class="track-copy">
+                      <strong class="track-title">Pengepul Menuju Lokasi</strong>
+                      <small>15 Jul 2026 · 14:20</small>
+                    </span>
+                  </div>
+                  <div class="track-step" data-step="3">
+                    <span class="dot">3</span>
+                    <span class="track-title">Barang Dijemput &amp; Ditimbang</span>
+                  </div>
+                  <div class="track-step" data-step="4">
+                    <span class="dot">4</span>
+                    <span class="track-title">Dikirim ke Pabrik</span>
+                  </div>
+                  <div class="track-step" data-step="5">
+                    <span class="dot">5</span>
+                    <span class="track-title">Diproses</span>
+                  </div>
+                  <div class="track-step" data-step="6">
+                    <span class="dot">6</span>
+                    <span class="track-title">Selesai</span>
+                  </div>
+                </div>
+
+                <div class="driver-card">
+                  <span class="avatar" id="track-driver-avatar">PJ</span>
+                  <div class="driver-copy">
+                    <strong id="track-driver-name">Pak Joko</strong>
+                    <small>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 6.5h11v9H3z"/><path d="M14 9.5h3.6l3.4 3.2v2.8h-7z"/><circle cx="7" cy="17.4" r="1.9"/><circle cx="18" cy="17.4" r="1.9"/>
+                      </svg>
+                      <span id="track-driver-vehicle">Truk Box · B 4821 KJT</span> · <span class="star">★</span> 4.8
+                    </small>
+                  </div>
+                  <button class="call-btn" type="button" id="call-btn" aria-label="Hubungi Pak Joko">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M6.2 3.8 9 6.4c.4.4.4 1 .1 1.5L7.8 9.8a12 12 0 0 0 6.4 6.4l1.9-1.3c.5-.3 1.1-.3 1.5.1l2.6 2.8c.4.5.4 1.2-.1 1.6-1.2 1-2.8 1.4-4.2 1A16.5 16.5 0 0 1 3.6 8.1c-.4-1.4 0-3 1-4.2.4-.5 1.1-.5 1.6-.1Z"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <p class="track-summary" id="track-summary" hidden></p>
+
+                <div class="eta-head">
+                  <span><span id="eta-caption">ESTIMASI TIBA</span> · <strong id="track-eta">10 MENIT</strong></span>
+                  <span class="ai-pill small">AI</span>
+                </div>
+
+                <div class="mini-map" id="mini-map">
+                  <div class="mini-canvas" id="track-map" aria-label="Peta posisi pengepul menuju lokasi"></div>
+                </div>
+
+                <div class="track-phase" id="track-phase" aria-live="polite">
+                  <ul class="phase-check" id="phase-check"></ul>
+                  <div class="weigh-card" id="weigh-card" hidden>
+                    <div class="weigh-head">
+                      <span>Hasil penimbangan</span>
+                      <strong id="weigh-value">0.00 kg</strong>
+                    </div>
+                    <div class="weigh-bar"><span id="weigh-bar-fill"></span></div>
+                    <p class="weigh-points" id="weigh-points"></p>
+                  </div>
+                  <div class="process-card" id="process-card" hidden>
+                    <div class="process-row">
+                      <span id="process-label">Memilah komponen…</span>
+                      <strong id="process-percent">0%</strong>
+                    </div>
+                    <div class="process-bar"><span id="process-fill"></span></div>
+                  </div>
+                </div>
+
+                <div class="success-card" id="success-card" hidden>
+                  <span class="success-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.3 2.3 4.7-4.8"/>
+                    </svg>
+                  </span>
+                  <strong>Pickup selesai</strong>
+                  <p id="success-detail">4.2 kg · +150 poin</p>
+                  <button class="btn-outline" id="success-home-btn" type="button" data-go="home">Kembali ke Beranda</button>
+                </div>
+
+                <button class="btn-outline" id="simulate" type="button">Simulasikan Pengepul Sampai di Lokasi</button>
+                <p class="fineprint">Simulasi bertahap: pengepul OTW → barang ditimbang → dikirim ke pabrik → diproses → selesai. ETA dari rute tercepat AI.</p>
+              </div>
+            </section>
+
+            <!-- 5. RUMAH TANGGA — JEMPUT SAMPAH -->
+            <section class="view" data-view="household" aria-label="Jemput sampah rumah tangga" inert>
+              <div class="view-scroll household-scroll">
+                <header class="hh-head">
+                  <div>
+                    <p class="hello">Halo,</p>
+                    <h1 class="hh-name"><span id="household-name">Rumah Tangga</span> <span aria-hidden="true">👋</span></h1>
+                  </div>
+                  <button class="icon-btn" type="button" data-nav="logout" aria-label="Keluar ke pilihan mode">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/>
+                    </svg>
+                  </button>
+                </header>
+
+                <div class="hh-hero">
+                  <p><span class="ai-pill">AI</span><strong>Jemput Sampah Elektronik</strong></p>
+                  <small>Isi jumlah &amp; jenis sampah, tambah foto, lalu tentukan titik di peta. AI mencari pengepul terdekat dan rute tercepat ke rumahmu.</small>
+                </div>
+
+                <button class="hh-points-card" id="open-rewards" type="button">
+                  <span class="hh-points-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+                      <path d="m12 3 2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.3 9.4l6-.9L12 3Z"/>
+                    </svg>
+                  </span>
+                  <span class="hh-points-copy">
+                    <small>POIN INSENTIF</small>
+                    <strong><span id="hh-points">0</span> poin · <span id="hh-tier">Bronze</span></strong>
+                    <span id="hh-points-hint">Setor sampah, kumpulkan poin, tukar voucher</span>
+                  </span>
+                  <span class="hh-points-cta">Tukar →</span>
+                </button>
+
+                <p class="req-step">1. JUMLAH SAMPAH YANG DIANGKUT</p>
+                <div class="qty-card">
+                  <button class="qty-btn" id="qty-minus" type="button" aria-label="Kurangi jumlah sampah">−</button>
+                  <div class="qty-value"><strong id="qty-value">2</strong><small>item</small></div>
+                  <button class="qty-btn" id="qty-plus" type="button" aria-label="Tambah jumlah sampah">+</button>
+                  <span class="qty-hint" id="qty-hint">Contoh: 2 item</span>
+                </div>
+
+                <p class="req-step">2. JENIS SAMPAH ELEKTRONIK</p>
+                <div class="chips req-chips" id="household-chips">
+                  <button class="chip is-on" type="button" data-hh-chip="Kabel">Kabel</button>
+                  <button class="chip is-on" type="button" data-hh-chip="HP">HP</button>
+                  <button class="chip" type="button" data-hh-chip="Laptop">Laptop</button>
+                  <button class="chip" type="button" data-hh-chip="Baterai">Baterai</button>
+                  <button class="chip" type="button" data-hh-chip="Adaptor/Charger">Adaptor/Charger</button>
+                  <button class="chip" type="button" data-hh-chip="Printer">Printer</button>
+                  <button class="chip" type="button" data-hh-chip="Elektronik Besar">Elektronik Besar</button>
+                  <button class="chip" type="button" data-hh-chip="Lainnya">Lainnya</button>
+                </div>
+
+                <p class="req-step">3. FOTO BARANG</p>
+                <div class="hh-photo-card">
+                  <input id="household-photo-input" type="file" accept="image/*" multiple hidden>
+                  <button class="req-photo" id="household-photo-add" type="button">
+                    <span class="req-photo-empty">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z"/>
+                        <circle cx="12" cy="13.2" r="3.2"/>
+                      </svg>
+                      <span>Tambah Foto (dari perangkat)</span>
+                    </span>
+                  </button>
+                  <div class="hh-uploads" id="household-uploads" hidden></div>
+                  <p class="hh-photo-label">Foto contoh otomatis sesuai jenis sampah yang dipilih:</p>
+                  <div class="hh-samples" id="household-samples"></div>
+                </div>
+
+                <p class="req-step">4. TENTUKAN LOKASI DI PETA</p>
+                <div class="hh-map-card">
+                  <div class="hh-map-wrap">
+                    <div class="hh-map map-canvas" id="household-map" aria-label="Peta pilih lokasi jemput"></div>
+                  </div>
+                  <p class="hh-map-hint">Ketuk peta atau geser pin untuk memilih titik jemput, atau pilih alamat cepat:</p>
+                  <div class="hh-quick" id="household-quick"></div>
+                  <p class="req-address">
+                    <span class="pin-sm" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 21s6.5-5.4 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.6 12 21 12 21Z"/>
+                        <circle cx="12" cy="10" r="2.3"/>
+                      </svg>
+                    </span>
+                    <span id="household-address">Jl. Melati No. 10, Pondok Aren</span>
+                  </p>
+                  <p class="hh-dist" id="household-dist"></p>
+                </div>
+
+                <p class="req-step">5. JADWAL JEMPUT</p>
+                <div class="req-schedule" id="household-schedule">
+                  <button class="schedule-btn is-active" type="button" data-schedule="Sekarang">Sekarang<small>On-demand</small></button>
+                  <button class="schedule-btn" type="button" data-schedule="Pagi">Pagi<small>08–12</small></button>
+                  <button class="schedule-btn" type="button" data-schedule="Siang">Siang<small>12–16</small></button>
+                  <button class="schedule-btn" type="button" data-schedule="Sore">Sore<small>16–20</small></button>
+                </div>
+
+                <button class="btn-primary full req-confirm" id="household-confirm" type="button">Cari Pengepul Terdekat · 2 item</button>
+                <p class="fineprint">AI memilih pengepul terdekat &amp; menghitung rute tercepat ke lokasi jemput.</p>
+              </div>
+
+            </section>
+
+            <!-- 5a. RUMAH TANGGA — POIN INSENTIF & VOUCHER -->
+            <section class="view" data-view="rewards" aria-label="Poin insentif dan voucher" inert>
+              <div class="view-scroll rewards-scroll">
+                <header class="page-head">
+                  <button class="icon-btn back" type="button" data-go="household" aria-label="Kembali">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m15 5-7 7 7 7"/>
+                    </svg>
+                  </button>
+                  <h1>Poin &amp; Voucher</h1>
+                  <span class="head-spacer"></span>
+                </header>
+
+                <div class="rewards-hero">
+                  <p class="label">POIN INSENTIF KAMU</p>
+                  <div class="rewards-balance"><strong id="rewards-points">0</strong><span>poin</span></div>
+                  <p class="rewards-eq" id="rewards-eq">≈ Rp0 · 100 poin = Rp10.000</p>
+                  <div class="tier-row">
+                    <span class="tier-badge" id="rewards-tier">Bronze</span>
+                    <span class="tier-next" id="rewards-tier-next">300 poin lagi ke Silver</span>
+                  </div>
+                  <div class="tier-bar"><span id="rewards-tier-fill"></span></div>
+                  <p class="rewards-hint" id="rewards-tier-hint">Tier Bronze · 1.0× poin tiap setoran · 1 poin = Rp100</p>
+                </div>
+
+                <div class="section-head">
+                  <h2>Katalog Voucher</h2>
+                  <span class="pt-tag">Jabodetabek</span>
+                </div>
+                <div class="reward-filters" id="reward-filters" role="group" aria-label="Kategori voucher">
+                  <button class="chip is-on" type="button" data-reward-cat="all">Semua</button>
+                  <button class="chip" type="button" data-reward-cat="sembako">Sembako</button>
+                  <button class="chip" type="button" data-reward-cat="makan">Makan</button>
+                  <button class="chip" type="button" data-reward-cat="topup">Top Up</button>
+                </div>
+                <div class="reward-list" id="reward-list"></div>
+
+                <div class="section-head">
+                  <h2>Voucher Saya</h2>
+                  <span class="pt-tag" id="voucher-count">0</span>
+                </div>
+                <div class="voucher-list" id="voucher-list"></div>
+                <p class="rewards-empty" id="voucher-empty">Belum ada voucher. Selesaikan setoran &amp; tukar poinmu.</p>
+
+                <div class="section-head">
+                  <h2>Riwayat Poin</h2>
+                </div>
+                <div class="reward-history" id="reward-history"></div>
+                <p class="rewards-empty" id="reward-history-empty">Belum ada transaksi poin.</p>
+                <p class="fineprint">Simulasi poin &amp; voucher demo (tersimpan di perangkat). Voucher tidak dapat digunakan di toko/restoran sungguhan.</p>
+              </div>
+
+              <div class="redeem-modal" id="redeem-modal" hidden role="dialog" aria-modal="true" aria-labelledby="redeem-title">
+                <div class="redeem-card">
+                  <p class="label">TUKAR POIN</p>
+                  <strong id="redeem-title">Voucher Indomaret Rp10.000</strong>
+                  <p id="redeem-desc">Tukar dengan 100 poin?</p>
+                  <div class="redeem-providers" id="redeem-providers" hidden></div>
+                  <p class="redeem-note" id="redeem-note"></p>
+                  <div class="redeem-actions">
+                    <button class="btn-outline" id="redeem-cancel" type="button">Batal</button>
+                    <button class="btn-primary" id="redeem-confirm" type="button">Tukar</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 5b. PETA AI — CARI RUTE TERCEPAT -->
+            <section class="view view-explorer" data-view="map" aria-label="Peta dan rute tercepat AI" inert>
+              <div class="explorer-wrap">
+                <div class="map-canvas explorer-map" id="explorer-map" role="application" aria-label="Peta interaktif untuk memilih titik awal dan tujuan"></div>
+                <div class="map-shade" aria-hidden="true"></div>
+                <header class="route-head">
+                  <button class="icon-btn back glass" type="button" data-go="role-home" aria-label="Kembali">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m15 5-7 7 7 7"/>
+                    </svg>
+                  </button>
+                  <h1>Peta &amp; Rute Tercepat</h1>
+                  <span class="head-spacer"></span>
+                </header>
+                <div class="map-badge">
+                  <span class="ai-spark tiny" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.1 6.4L20.5 10l-5.2 4.1 1.6 6.3L12 16.8 7.1 20.4l1.6-6.3L3.5 10l6.4-1.6L12 2Z"/></svg>
+                  </span>
+                  <span>AI route finder · rute tercepat OSRM</span>
+                </div>
+              </div>
+
+              <div class="explorer-sheet">
+                <div class="sheet-handle" aria-hidden="true"></div>
+                <div class="explorer-pick-row" role="group" aria-label="Pilih titik yang diubah dengan mengetuk peta">
+                  <button class="pick-toggle is-active" type="button" data-pick="origin" aria-pressed="true">A · Titik Awal</button>
+                  <button class="pick-toggle" type="button" data-pick="dest" aria-pressed="false">B · Tujuan</button>
+                </div>
+                <div class="explorer-selects">
+                  <label class="explorer-field"><span>Dari</span><select id="explorer-origin"></select></label>
+                  <label class="explorer-field"><span>Ke</span><select id="explorer-dest"></select></label>
+                </div>
+                <p class="explorer-hint" id="explorer-hint">Ketuk peta untuk memilih titik (atau pilih dari daftar), lalu tekan Cari Rute Tercepat. Titik kustom memakai OSRM online.</p>
+                <button class="btn-primary full explorer-go" id="find-route-btn" type="button">Cari Rute Tercepat</button>
+                <div class="explorer-result" id="explorer-result" hidden>
+                  <div class="result-head">
+                    <span class="ai-pill">AI</span>
+                    <strong id="explorer-result-title">Rute tercepat</strong>
+                    <span class="result-badge" id="explorer-result-badge">OSRM</span>
+                  </div>
+                  <p class="explorer-metrics"><strong id="route-distance">6.3 km</strong> · <strong id="route-duration">6 mnt</strong> <span id="route-alts"></span></p>
+                  <details class="sample-box">
+                    <summary>Sample data (JSON)</summary>
+                    <pre id="route-sample"></pre>
+                  </details>
+                  <button class="btn-outline" id="copy-sample" type="button">Salin Sample JSON</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 5c. PT PENGELOLA SAMPAH ELEKTRONIK -->
+            <section class="view" data-view="pt" aria-label="Dashboard PT Pengelola Sampah Elektronik" inert>
+              <div class="view-scroll pt-scroll">
+                <header class="pt-head">
+                  <div>
+                    <p class="eyebrow">DASHBOARD PABRIK</p>
+                    <h1>PT Pengelola Sampah Elektronik</h1>
+                  </div>
+                  <button class="icon-btn" type="button" data-nav="logout" aria-label="Keluar ke pilihan mode">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/>
+                    </svg>
+                  </button>
+                </header>
+
+                <div class="pt-summary">
+                  <div class="summary-card">
+                    <span class="summary-label">Batch Selesai</span>
+                    <strong>5 <small>batch</small></strong>
+                    <span class="summary-trend">Minggu ini</span>
+                  </div>
+                  <div class="summary-card">
+                    <span class="summary-label">Total Berat</span>
+                    <strong>193 <small>kg</small></strong>
+                    <span class="summary-trend">Dari pengepul</span>
+                  </div>
+                </div>
+                <div class="pt-summary">
+                  <div class="summary-card">
+                    <span class="summary-label">Emas Tereksirah</span>
+                    <strong>772 <small>gr</small></strong>
+                    <span class="summary-trend">Akumulasi 5 batch</span>
+                  </div>
+                  <div class="summary-card">
+                    <span class="summary-label">Tembaga</span>
+                    <strong>9.5 <small>kg</small></strong>
+                    <span class="summary-trend">Akumulasi 5 batch</span>
+                  </div>
+                </div>
+
+                <div class="section-head">
+                  <h2>Setoran Masuk</h2>
+                  <span class="pt-tag">Live</span>
+                </div>
+                <div class="pt-list">
+                  <div class="pt-row"><span class="pt-badge">#A102</span><span><strong>45 kg</strong><small>15 Jul 2026 · pak joko</small></span><span class="pt-val">180 gr Au</span></div>
+                  <div class="pt-row"><span class="pt-badge">#A101</span><span><strong>28 kg</strong><small>14 Jul 2026 · pak joko</small></span><span class="pt-val">112 gr Au</span></div>
+                  <div class="pt-row"><span class="pt-badge">#A100</span><span><strong>67 kg</strong><small>12 Jul 2026 · pak joko</small></span><span class="pt-val">268 gr Au</span></div>
+                  <div class="pt-row"><span class="pt-badge">#A099</span><span><strong>15 kg</strong><small>10 Jul 2026 · pak joko</small></span><span class="pt-val">60 gr Au</span></div>
+                  <div class="pt-row"><span class="pt-badge">#A098</span><span><strong>38 kg</strong><small>8 Jul 2026 · pak joko</small></span><span class="pt-val">152 gr Au</span></div>
+                </div>
+
+                <div class="section-head">
+                  <h2>Pengepul Mitra Aktif</h2>
+                </div>
+                <div class="pt-partners">
+                  <div class="pt-partner"><span class="avatar">PJ</span><span><strong>Pak Joko</strong><small>Truk Box · B 4821 KJT · ★ 4.8</small></span><span class="pt-online">Online</span></div>
+                  <div class="pt-partner"><span class="avatar">RN</span><span><strong>Bu Rina</strong><small>Pickup · B 1290 TNG · ★ 4.7</small></span><span class="pt-online">Online</span></div>
+                </div>
+                <p class="fineprint">Dashboard demo PT: angka &amp; daftar setoran statis untuk presentasi alur pengelolaan sampah elektronik.</p>
+              </div>
+            </section>
+
+            <!-- 6. RIWAYAT & PENDAPATAN -->
+            <section class="view" data-view="history" aria-label="Riwayat dan pendapatan" inert>
+              <div class="view-scroll tab-scroll history-scroll">
+                <header class="tab-head">
+                  <h1>Riwayat &amp; Pendapatan</h1>
+                </header>
+
+                <div class="history-summary">
+                  <div class="summary-card">
+                    <span class="summary-label">Total Tonase</span>
+                    <strong>340 <small>kg</small></strong>
+                    <span class="summary-trend">Bulan ini</span>
+                  </div>
+                  <div class="summary-card">
+                    <span class="summary-label">Total Pendapatan</span>
+                    <strong>Rp 1.2 <small>Juta</small></strong>
+                    <span class="summary-trend">+15% MoM</span>
+                  </div>
+                </div>
+
+                <section class="perf-card" aria-label="Performa mingguan">
+                  <h2>Performa Mingguan</h2>
+                  <div class="chart" role="img" aria-label="Grafik berat sampah mingguan: Minggu 1 60 kg, Minggu 2 80 kg, Minggu 3 100 kg, Minggu 4 100 kg">
+                    <div class="chart-y" aria-hidden="true">
+                      <span>120</span>
+                      <span>90</span>
+                      <span>60</span>
+                      <span>30</span>
+                      <span>0</span>
+                    </div>
+                    <div class="chart-main">
+                      <div class="chart-plot">
+                        <div class="chart-col">
+                          <span class="chart-val">60 kg</span>
+                          <span class="chart-bar" style="height: 50%"></span>
+                        </div>
+                        <div class="chart-col">
+                          <span class="chart-val">80 kg</span>
+                          <span class="chart-bar" style="height: 66.7%"></span>
+                        </div>
+                        <div class="chart-col">
+                          <span class="chart-val">100 kg</span>
+                          <span class="chart-bar" style="height: 83.3%"></span>
+                        </div>
+                        <div class="chart-col">
+                          <span class="chart-val">100 kg</span>
+                          <span class="chart-bar" style="height: 83.3%"></span>
+                        </div>
+                      </div>
+                      <div class="chart-x" aria-hidden="true">
+                        <span>Minggu 1<small>(5–11 Mei)</small></span>
+                        <span>Minggu 2<small>(12–18 Mei)</small></span>
+                        <span>Minggu 3<small>(19–25 Mei)</small></span>
+                        <span>Minggu 4<small>(26 Mei–1 Jun)</small></span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <div class="section-head history-head">
+                  <h2>Riwayat Batch</h2>
+                  <button class="link" id="open-batches" type="button">Lihat Semua</button>
+                </div>
+                <div class="batch-list" id="history-list">
+                  <div class="batch-row">
+                    <div class="batch-row-copy">
+                      <strong>1 Jul 2025</strong>
+                      <small>Batch Utuh</small>
+                    </div>
+                    <span class="batch-weight">100 kg</span>
+                    <span class="status-badge">Selesai</span>
+                  </div>
+                  <div class="batch-row">
+                    <div class="batch-row-copy">
+                      <strong>23 Mei 2025</strong>
+                      <small>Batch Utuh</small>
+                    </div>
+                    <span class="batch-weight">80 kg</span>
+                    <span class="status-badge">Selesai</span>
+                  </div>
+                  <div class="batch-row">
+                    <div class="batch-row-copy">
+                      <strong>18 Mei 2025</strong>
+                      <small>Batch Utuh</small>
+                    </div>
+                    <span class="batch-weight">60 kg</span>
+                    <span class="status-badge">Selesai</span>
+                  </div>
+                  <div class="batch-row">
+                    <div class="batch-row-copy">
+                      <strong>5 Mei 2025</strong>
+                      <small>Batch Utuh</small>
+                    </div>
+                    <span class="batch-weight">45 kg</span>
+                    <span class="status-badge">Selesai</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 7. RIWAYAT BATCH -->
+            <section class="view" data-view="batch" aria-label="Riwayat batch" inert>
+              <div class="view-scroll batch-scroll">
+                <header class="page-head">
+                  <button class="icon-btn back" type="button" data-go="history" aria-label="Kembali ke riwayat">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m15 5-7 7 7 7"/>
+                    </svg>
+                  </button>
+                  <h1>Riwayat Batch</h1>
+                  <span class="head-spacer"></span>
+                </header>
+
+                <div class="search-box">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
+                  </svg>
+                  <input id="batch-search" type="text" inputmode="search" placeholder="Cari batch, tanggal, atau driver" aria-label="Cari batch, tanggal, atau driver" autocomplete="off" spellcheck="false">
+                </div>
+
+                <div class="batch-cards" id="batch-list">
+                  <article class="batch-card" data-search="a102 15 jul 2026 15 juli 2026 45 kg pak joko emas 180 gr tembaga 2.1 kg selesai">
+                    <div class="batch-top">
+                      <strong>Batch #A102</strong>
+                      <span class="status-badge">Selesai</span>
+                    </div>
+                    <p class="batch-meta">15 Jul 2026 · Berat 45 kg</p>
+                    <div class="batch-materials">
+                      <span class="material-pill">Emas: <strong>180 gr</strong></span>
+                      <span class="material-pill">Tembaga: <strong>2.1 kg</strong></span>
+                    </div>
+                  </article>
+                  <article class="batch-card" data-search="a101 14 jul 2026 14 juli 2026 28 kg pak joko emas 112 gr tembaga 1.4 kg selesai">
+                    <div class="batch-top">
+                      <strong>Batch #A101</strong>
+                      <span class="status-badge">Selesai</span>
+                    </div>
+                    <p class="batch-meta">14 Jul 2026 · Berat 28 kg</p>
+                    <div class="batch-materials">
+                      <span class="material-pill">Emas: <strong>112 gr</strong></span>
+                      <span class="material-pill">Tembaga: <strong>1.4 kg</strong></span>
+                    </div>
+                  </article>
+                  <article class="batch-card" data-search="a100 12 jul 2026 12 juli 2026 67 kg pak joko emas 268 gr tembaga 3.3 kg selesai">
+                    <div class="batch-top">
+                      <strong>Batch #A100</strong>
+                      <span class="status-badge">Selesai</span>
+                    </div>
+                    <p class="batch-meta">12 Jul 2026 · Berat 67 kg</p>
+                    <div class="batch-materials">
+                      <span class="material-pill">Emas: <strong>268 gr</strong></span>
+                      <span class="material-pill">Tembaga: <strong>3.3 kg</strong></span>
+                    </div>
+                  </article>
+                  <article class="batch-card" data-search="a099 10 jul 2026 10 juli 2026 15 kg pak joko emas 60 gr tembaga 0.8 kg selesai">
+                    <div class="batch-top">
+                      <strong>Batch #A099</strong>
+                      <span class="status-badge">Selesai</span>
+                    </div>
+                    <p class="batch-meta">10 Jul 2026 · Berat 15 kg</p>
+                    <div class="batch-materials">
+                      <span class="material-pill">Emas: <strong>60 gr</strong></span>
+                      <span class="material-pill">Tembaga: <strong>0.8 kg</strong></span>
+                    </div>
+                  </article>
+                  <article class="batch-card" data-search="a098 8 jul 2026 8 juli 2026 38 kg pak joko emas 152 gr tembaga 1.9 kg selesai">
+                    <div class="batch-top">
+                      <strong>Batch #A098</strong>
+                      <span class="status-badge">Selesai</span>
+                    </div>
+                    <p class="batch-meta">8 Jul 2026 · Berat 38 kg</p>
+                    <div class="batch-materials">
+                      <span class="material-pill">Emas: <strong>152 gr</strong></span>
+                      <span class="material-pill">Tembaga: <strong>1.9 kg</strong></span>
+                    </div>
+                  </article>
+                </div>
+                <p class="empty-state" id="batch-empty" hidden>Batch tidak ditemukan. Coba kata kunci lain.</p>
+              </div>
+            </section>
+
+            <!-- 8. PROFIL PENGEPUL -->
+            <section class="view" data-view="profile" aria-label="Profil pengepul" inert>
+              <div class="view-scroll tab-scroll profile-scroll">
+                <header class="tab-head">
+                  <h1>Profil</h1>
+                </header>
+
+                <div class="profile-hero">
+                  <span class="profile-avatar" id="profile-avatar" aria-hidden="true">PJ</span>
+                  <h2 id="profile-name">Pak Joko</h2>
+                  <p class="profile-role" id="profile-role">Pengepul Mitra · Truk Box</p>
+                  <span class="verified" id="profile-verified">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6.5 12.5 3.4 3.4 7.6-8"/>
+                    </svg>
+                    <span id="profile-verified-text">Terverifikasi</span>
+                  </span>
+                  <div class="profile-status">
+                    <div>
+                      <strong>Status Pengepul</strong>
+                      <small id="profile-online-hint">Siap menerima order di sekitarmu</small>
+                    </div>
+                    <div class="online">
+                      <span class="online-label" id="profile-online-label">Online</span>
+                      <button class="switch is-on" id="profile-online-toggle" type="button" aria-label="Ubah status online" aria-pressed="true">
+                        <span></span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="profile-stats">
+                  <div class="profile-stat">
+                    <strong id="profile-stat-1-val">128</strong>
+                    <span id="profile-stat-1-label">Pickup selesai</span>
+                  </div>
+                  <div class="profile-stat">
+                    <strong id="profile-stat-2-val">340 kg</strong>
+                    <span id="profile-stat-2-label">Bulan ini</span>
+                  </div>
+                  <div class="profile-stat">
+                    <strong id="profile-stat-3-val">★ 4.8</strong>
+                    <span id="profile-stat-3-label">Rating</span>
+                  </div>
+                </div>
+
+                <section class="panel-card" aria-label="Data pengepul">
+                  <p class="panel-title" id="profile-panel-title">DATA PENGEPUL</p>
+                  <div class="info-row">
+                    <span id="profile-id-label">ID Mitra</span>
+                    <strong id="profile-member-id">ULG-PJ-0142</strong>
+                  </div>
+                  <div class="info-row">
+                    <span>No. Telepon</span>
+                    <strong id="profile-phone">+62 812-3456-7890</strong>
+                  </div>
+                  <div class="info-row">
+                    <span>Alamat</span>
+                    <strong id="profile-address">Pondok Aren, Bintaro, Ciputat</strong>
+                  </div>
+                  <div class="info-row" id="profile-row-vehicle">
+                    <span>Kendaraan</span>
+                    <strong id="profile-vehicle">Truk Box · B 4821 KJT</strong>
+                  </div>
+                </section>
+
+                <div class="menu-list">
+                  <button class="menu-row" type="button" data-profile-action="edit">
+                    <span class="menu-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20Z"/><path d="m13.3 6.5 4.2 4.2"/>
+                      </svg>
+                    </span>
+                    <span class="menu-copy">Edit Profil<small id="profile-edit-sub">Nama, telepon, alamat, dan kendaraan</small></span>
+                    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m9 5 7 7-7 7"/>
+                    </svg>
+                  </button>
+                  <div class="menu-row static">
+                    <span class="menu-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 9.5a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/>
+                      </svg>
+                    </span>
+                    <span class="menu-copy">Notifikasi<small id="profile-notif-sub">Pengingat order &amp; pembayaran</small></span>
+                    <button class="switch is-on" id="notif-toggle" type="button" aria-label="Ubah notifikasi" aria-pressed="true">
+                      <span></span>
+                    </button>
+                  </div>
+                  <button class="menu-row" type="button" data-profile-action="security">
+                    <span class="menu-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3.2 19 6v5.4c0 4.3-2.9 7.6-7 9.4-4.1-1.8-7-5.1-7-9.4V6l7-2.8Z"/><path d="m9 12 2.2 2.2L15.3 10"/>
+                      </svg>
+                    </span>
+                    <span class="menu-copy">Keamanan Akun<small id="security-menu-sub">PIN &amp; verifikasi nomor aktif</small></span>
+                    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m9 5 7 7-7 7"/>
+                    </svg>
+                  </button>
+                  <button class="menu-row" type="button" data-profile-action="help">
+                    <span class="menu-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.9"/><circle cx="12" cy="16.8" r=".7" fill="currentColor" stroke="none"/>
+                      </svg>
+                    </span>
+                    <span class="menu-copy">Pusat Bantuan<small>FAQ dan hubungi CS</small></span>
+                    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m9 5 7 7-7 7"/>
+                    </svg>
+                  </button>
+                  <button class="menu-row" type="button" data-profile-action="about">
+                    <span class="menu-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="6" y="2.8" width="12" height="18.4" rx="2.4"/><path d="M10.5 18h3"/>
+                      </svg>
+                    </span>
+                    <span class="menu-copy">Tentang Aplikasi<small>UrbanLogix versi demo</small></span>
+                    <span class="menu-value">v1.0</span>
+                  </button>
+                </div>
+
+                <div class="menu-list danger-list">
+                  <button class="menu-row danger" type="button" data-profile-action="logout">
+                    <span class="menu-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10"/><path d="M14.5 8 18.5 12l-4 4"/><path d="M18 12H9.5"/>
+                      </svg>
+                    </span>
+                    <span class="menu-copy">Keluar<small>Kunci akun &amp; minta verifikasi saat masuk lagi</small></span>
+                    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m9 5 7 7-7 7"/>
+                    </svg>
+                  </button>
+                </div>
+                <p class="fineprint">UrbanLogix · Demo versi HP</p>
+              </div>
+            </section>
+
+            <!-- 9. EDIT PROFIL -->
+            <section class="view" data-view="edit-profile" aria-label="Edit profil" inert>
+              <div class="view-scroll edit-scroll">
+                <header class="page-head">
+                  <button class="icon-btn back" type="button" data-go="profile" aria-label="Kembali ke profil">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m15 5-7 7 7 7"/>
+                    </svg>
+                  </button>
+                  <h1>Edit Profil</h1>
+                  <span class="head-spacer"></span>
+                </header>
+
+                <form class="edit-form" id="edit-profile-form" novalidate>
+                  <div class="edit-preview">
+                    <span class="profile-avatar small" id="edit-avatar" aria-hidden="true">PJ</span>
+                    <div>
+                      <strong id="edit-preview-name">Pak Joko</strong>
+                      <small id="edit-preview-role">Pengepul Mitra · Truk Box</small>
+                    </div>
+                  </div>
+
+                  <label class="field">
+                    <span>Nama Profil</span>
+                    <input id="edit-name" name="name" type="text" maxlength="40" placeholder="Contoh: Pak Joko" autocomplete="name" required>
+                  </label>
+                  <label class="field">
+                    <span>Nomor Telepon</span>
+                    <input id="edit-phone" name="phone" type="tel" maxlength="20" placeholder="+62 812-3456-7890" autocomplete="tel" required>
+                  </label>
+                  <label class="field">
+                    <span>Alamat</span>
+                    <input id="edit-address" name="address" type="text" maxlength="90" placeholder="Pondok Aren, Bintaro, Ciputat" autocomplete="street-address" required>
+                  </label>
+                  <label class="field" id="edit-vehicle-field">
+                    <span>Kendaraan</span>
+                    <input id="edit-vehicle" name="vehicle" type="text" maxlength="50" placeholder="Truk Box · B 4821 KJT" required>
+                  </label>
+
+                  <p class="field-error" id="edit-error" role="alert" hidden></p>
+                  <div class="edit-actions">
+                    <button class="btn-primary full" type="submit">Simpan Perubahan</button>
+                    <button class="btn-outline full" type="button" data-go="profile">Batal</button>
+                  </div>
+                  <p class="fineprint">Perubahan disimpan di perangkat ini dan langsung tampil di Beranda, Profil, serta layar Lacak Pickup.</p>
+                </form>
+              </div>
+            </section>
+
+            <!-- 10. KEAMANAN AKUN -->
+            <section class="view" data-view="security" aria-label="Keamanan akun" inert>
+              <div class="view-scroll security-scroll">
+                <header class="page-head">
+                  <button class="icon-btn back" type="button" data-go="profile" aria-label="Kembali ke profil">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m15 5-7 7 7 7"/>
+                    </svg>
+                  </button>
+                  <h1>Keamanan Akun</h1>
+                  <span class="head-spacer"></span>
+                </header>
+
+                <div class="security-note">
+                  <span class="security-note-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </span>
+                  <div>
+                    <strong>Verifikasi saat masuk akun</strong>
+                    <p>Setiap kali masuk ke akun (setelah Keluar atau selama terkunci), kamu perlu verifikasi nomor lewat kode OTP dan memasukkan PIN 6 angka. Nilai di layar ini hanya placeholder demo.</p>
+                  </div>
+                </div>
+
+                <section class="panel-card security-card" aria-label="Verifikasi nomor">
+                  <div class="security-card-head">
+                    <div>
+                      <p class="panel-title">VERIFIKASI NOMOR</p>
+                      <strong id="security-phone">+62 812-3456-7890</strong>
+                    </div>
+                    <span class="status-badge" id="security-phone-badge">Terverifikasi</span>
+                  </div>
+                  <p class="security-desc" id="security-phone-desc">Nomor ini terdaftar dan siap menerima kode OTP placeholder saat masuk akun.</p>
+                  <button class="btn-outline full" id="security-send-otp" type="button">Kirim Ulang Kode Verifikasi</button>
+                  <div class="security-otp" id="security-otp-box" hidden>
+                    <p class="lock-demo" id="security-otp-hint"></p>
+                    <label class="field">
+                      <span>Kode OTP (6 angka)</span>
+                      <input id="security-otp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Masukkan kode OTP">
+                    </label>
+                    <p class="field-error" id="security-otp-error" role="alert" hidden></p>
+                    <button class="btn-primary full" id="security-verify-otp" type="button">Verifikasi Nomor</button>
+                  </div>
+                </section>
+
+                <section class="panel-card security-card" aria-label="PIN masuk">
+                  <div class="security-card-head">
+                    <div>
+                      <p class="panel-title">PIN MASUK</p>
+                      <strong>PIN 6 angka</strong>
+                    </div>
+                    <span class="status-badge" id="security-pin-badge">Aktif</span>
+                  </div>
+                  <p class="security-desc">Ganti PIN placeholder kapan saja. PIN ini diminta setelah verifikasi nomor saat masuk akun.</p>
+                  <form id="pin-form" novalidate>
+                    <label class="field">
+                      <span>PIN baru (6 angka)</span>
+                      <input id="pin-new" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Contoh: 246810">
+                    </label>
+                    <label class="field">
+                      <span>Ulangi PIN baru</span>
+                      <input id="pin-confirm" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Ulangi PIN baru">
+                    </label>
+                    <p class="field-error" id="pin-error" role="alert" hidden></p>
+                    <button class="btn-primary full" id="pin-save" type="submit">Simpan PIN</button>
+                  </form>
+                  <p class="field-hint" id="pin-status">PIN placeholder aktif: 123456</p>
+                </section>
+
+                <button class="btn-outline full" id="lock-now" type="button">Kunci Akun &amp; Uji Masuk</button>
+                <p class="fineprint">Placeholder demo: OTP dan PIN belum terhubung ke server atau SMS sungguhan. PIN &amp; status kunci disimpan di perangkat ini.</p>
+              </div>
+            </section>
+
+            <nav class="bottom-nav" aria-label="Navigasi utama">
+              <button class="nav-item" type="button" data-nav="home">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m3 11 9-7 9 7"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/>
+                </svg>
+                <span>Beranda</span>
+              </button>
+              <button class="nav-item" type="button" data-nav="pt">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                  <path d="M4 20V9l5 3V9l5 3V4h6v16z"/><path d="M4 20h16"/><path d="M15 8h1M18 8h1M15 12h1M18 12h1"/>
+                </svg>
+                <span>Dashboard</span>
+              </button>
+              <button class="nav-item" type="button" data-nav="map">
+                <span class="nav-ico">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 21s6.5-5.4 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.6 12 21 12 21Z"/>
+                    <circle cx="12" cy="10" r="2.3"/>
+                  </svg>
+                  <span class="nav-badge">AI</span>
+                </span>
+                <span>Peta</span>
+              </button>
+              <button class="nav-item" type="button" data-nav="history">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+                </svg>
+                <span>Riwayat</span>
+              </button>
+              <button class="nav-item" type="button" data-nav="profile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="8.5" r="3.5"/><path d="M4.5 20c.8-3.4 3.8-5.5 7.5-5.5s6.7 2.1 7.5 5.5"/>
+                </svg>
+                <span>Profil</span>
+              </button>
+              <button class="nav-item nav-logout" type="button" data-nav="logout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/>
+                </svg>
+                <span>Keluar</span>
+              </button>
+            </nav>
+
+            <!-- LAYAR PANGGILAN (CALL) -->
+            <div class="call-screen" id="call-screen" hidden role="dialog" aria-modal="true" aria-labelledby="call-name">
+              <div class="call-card">
+                <p class="call-eyebrow">PANGGILAN · URBANLOGIX</p>
+                <span class="call-avatar" id="call-avatar">PJ</span>
+                <h2 id="call-name">Pak Joko</h2>
+                <p class="call-sub" id="call-sub">Truk Box · B 4821 KJT · ★ 4.8</p>
+                <p class="call-status" id="call-status">Memanggil…</p>
+                <p class="call-phone" id="call-phone">+62 812-3456-7890</p>
+                <div class="call-actions">
+                  <button class="call-ctrl" id="call-mute" type="button" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/>
+                    </svg>
+                    <span>Bisu</span>
+                  </button>
+                  <button class="call-ctrl" id="call-speaker" type="button" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a7.6 7.6 0 0 1 0 11"/>
+                    </svg>
+                    <span>Speaker</span>
+                  </button>
+                </div>
+                <button class="call-end" id="call-end" type="button" aria-label="Akhiri panggilan">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6.2 3.8 9 6.4c.4.4.4 1 .1 1.5L7.8 9.8a12 12 0 0 0 6.4 6.4l1.9-1.3c.5-.3 1.1-.3 1.5.1l2.6 2.8c.4.5.4 1.2-.1 1.6-1.2 1-2.8 1.4-4.2 1A16.5 16.5 0 0 1 3.6 8.1c-.4-1.4 0-3 1-4.2.4-.5 1.1-.5 1.6-.1Z"/>
+                  </svg>
+                </button>
+                <p class="call-note">Simulasi panggilan demo · tidak ada telepon sungguhan</p>
+              </div>
+            </div>
+
+            <!-- LAYAR SCANNING: MENCARI PENGEPUL TERDEKAT (ala Gojek) -->
+            <div class="scan-screen" id="scan-screen" hidden role="dialog" aria-modal="true" aria-labelledby="scan-title">
+              <div class="scan-map-wrap">
+                <div class="scan-map map-canvas" id="scan-map" aria-hidden="true"></div>
+                <div class="scan-dim" aria-hidden="true"></div>
+                <div class="scan-brand">
+                  <span class="ai-pill">AI</span>
+                  <strong>UrbanLogix · Pengepul Terdekat</strong>
+                </div>
+              </div>
+              <div class="scan-sheet">
+                <div class="scan-radar" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                  <div class="scan-radar-core">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
+                    </svg>
+                  </div>
+                </div>
+                <h2 id="scan-title">Mencari pengepul terdekat…</h2>
+                <p class="scan-sub" id="scan-subtitle">Memindai area sekitar titik jemput</p>
+                <p class="scan-order" id="scan-order">2 item · Kabel, HP · Titik jemput</p>
+                <button class="btn-outline scan-cancel" id="scan-cancel" type="button">Batalkan Pencarian</button>
+              </div>
+            </div>
+
+            <div class="lock-screen" id="lock-screen" hidden role="dialog" aria-modal="true" aria-labelledby="lock-title">
+              <form class="lock-card" id="lock-form" novalidate>
+                <span class="lock-ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
+                  </svg>
+                </span>
+                <h2 id="lock-title">Masuk ke Akun</h2>
+                <p class="lock-sub">Verifikasi nomor dan masukkan PIN untuk masuk sebagai <strong id="lock-name">Pak Joko</strong>.</p>
+
+                <div class="lock-section">
+                  <div class="lock-section-head">
+                    <span class="lock-num" aria-hidden="true">1</span>
+                    <strong>Verifikasi Nomor</strong>
+                  </div>
+                  <p class="lock-phone">Kode OTP dikirim ke <strong id="lock-phone">+62 812-3456-7890</strong></p>
+                  <button class="btn-outline full" id="lock-send-otp" type="button">Kirim Kode OTP</button>
+                  <div class="lock-otp-field" id="lock-otp-field" hidden>
+                    <p class="lock-demo" id="lock-otp-hint"></p>
+                    <label class="field">
+                      <span>Kode OTP (6 angka)</span>
+                      <input id="lock-otp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Masukkan kode OTP">
+                    </label>
+                  </div>
+                </div>
+
+                <div class="lock-section">
+                  <div class="lock-section-head">
+                    <span class="lock-num" aria-hidden="true">2</span>
+                    <strong>PIN Masuk</strong>
+                  </div>
+                  <label class="field">
+                    <span>PIN (6 angka)</span>
+                    <input id="lock-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Masukkan PIN">
+                  </label>
+                </div>
+
+                <p class="field-error" id="lock-error" role="alert" hidden></p>
+                <button class="btn-primary full" id="lock-submit" type="submit">Masuk</button>
+                <p class="lock-foot">Mode demo placeholder · <span id="lock-demo-hint">PIN demo: 123456</span></p>
+              </form>
+            </div>
+
+            <div class="toast" id="toast" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <button class="notes-toggle" id="notes-toggle" type="button" aria-pressed="false">
+    Sembunyikan catatan
+  </button>
+
+  <script src="assets/vendor/leaflet/leaflet.js"></script>
+  <script src="assets/route-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
