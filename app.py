@@ -1,5 +1,6 @@
 """Menjalankan demo UrbanLogix (HTML/CSS/JS statis) di dalam Streamlit."""
 import base64
+import json
 import mimetypes
 import re
 from pathlib import Path
@@ -36,15 +37,37 @@ def inline_js(match):
     return f"<script>\n{js}\n</script>"
 
 
+def photo_script():
+    """Mengganti src setiap <img> dengan isi foto, termasuk yang dibuat oleh JavaScript."""
+    photos = {
+        p.stem.lower(): data_uri(p)
+        for p in ROOT.rglob("*")
+        if p.name.lower().startswith("foto-")
+        and p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
+    }
+    return """<script>
+(() => {
+  const photos = %s;
+  function fix(img) {
+    const src = img.getAttribute("src") || "";
+    if (src.startsWith("data:")) return;
+    const name = src.split("/").pop().split("?")[0].replace(/\\.[a-z]+$/i, "").toLowerCase();
+    if (photos[name]) img.src = photos[name];
+  }
+  const scan = () => document.querySelectorAll("img").forEach(fix);
+  new MutationObserver(scan).observe(document.documentElement,
+    { subtree: true, childList: true, attributes: true, attributeFilter: ["src"] });
+  scan();
+})();
+</script>""" % json.dumps(photos)
+
+
 @st.cache_data
 def build_page():
     html = read("index.html")
     html = re.sub(r"""<link[^>]*href=["']([^"']+\.css)["'][^>]*>""", inline_css, html)
     html = re.sub(r"""<script[^>]*src=["']([^"']+\.js)["'][^>]*>\s*</script>""", inline_js, html)
-    # Foto dipakai dari HTML maupun JS, jadi diganti setelah semuanya digabung
-    for image in (ROOT / "assets").glob("*.jpg"):
-        html = html.replace(f"assets/{image.name}", data_uri(image))
-    return html
+    return html + photo_script()
 
 
 st.set_page_config(page_title="UrbanLogix AI Demo", page_icon="🚚", layout="wide")
